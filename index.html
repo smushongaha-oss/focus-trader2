@@ -4,180 +4,211 @@
 <meta charset="UTF-8">
 <title>Deriv Volatility Indices – Live Signal Engine</title>
 <style>
-:root{
---bg:#0b0f19;--card:#121826;--border:#1f293d;--fg:#ffffff;--muted:#64748b;
---accent:#22c55e;--accent2:#ef4444;--accent3:#fbbf24;
-}
-*{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg);display:flex;justify-content:center;align-items:center;min-height:100vh;padding:12px;box-sizing:border-box;}
-.app-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:380px;width:100%;box-shadow:0 12px 30px rgba(0,0,0,.6);}
-.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
-.live-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 6px currentColor;animation:blink 1s infinite alternate;}
-.live-dot.offline{background:#ef4444;box-shadow:0 0 6px #ef4444;animation:none;}
-@keyframes blink{0%{opacity:.3}100%{opacity:1}}
-.header-title{font-size:.9rem;color:var(--muted);}
-.header-badge{background:rgba(34,197,94,.12);color:var(--accent);font-size:.7rem;padding:3px 8px;border-radius:10px;font-weight:600;}
-.price-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;}
-.price-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}
-.price-value{font-size:1.7rem;font-weight:900;color:var(--fg);font-family:'JetBrains Mono',monospace;}
-.signal-panel{padding:16px;border-radius:12px;margin-bottom:16px;transition:all .3s ease;text-align:center;}
-.signal-direction{font-size:1.5rem;font-weight:900;margin-bottom:4px;}
-.signal-bias{font-size:.75rem;color:var(--muted);margin-bottom:8px;}
-.signal-panel.BUY{background:rgba(34,197,94,.08);border:2px solid var(--accent);box-shadow:0 0 15px rgba(34,197,94,.2);}
-.signal-panel.SELL{background:rgba(255,68,68,.08);border:2px solid var(--accent2);box-shadow:0 0 15px rgba(255,68,68,.2);}
-.signal-panel.NEUTRAL{background:var(--card);border:1px solid var(--border);}
-.levels-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
-.level-box{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 6px;text-align:center;}
-.level-title{font-size:.65rem;font-weight:bold;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}
-.level-val{font-size:.85rem;font-weight:700;font-family:'JetBrains Mono',monospace;}
-.level-box.entry .level-val{color:var(--accent);}
-.level-box.tp .level-val{color:var(--accent);}
-.level-box.sl .level-val{color:var(--accent2);}
-.diag-container{background:var(--card);border-radius:8px;padding:10px 12px;font-size:.7rem;}
-.diag-row{display:flex;justify-content:space-between;margin-bottom:4px;color:var(--muted);}
-.diag-val{font-weight:600;color:var(--fg);font-family:'JetBrains Mono',monospace;}
-.footer{text-align:center;font-size:.65rem;color:var(--muted);margin-top:14px;}
+  :root{
+    --bg:#0b0f19;--card:#121826;--border:#1f293d;--fg:#ffffff;--muted:#64748b;
+    --accent:#22c55e;--accent2:#ef4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg);display:flex;justify-content:center;align-items:center;min-height:100vh;padding:12px;box-sizing:border-box;}
+  .app-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:380px;width:100%;box-shadow:0 12px 30px rgba(0,0,0,.6);}
+  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+  .live-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 6px currentColor;animation:blink 1s infinite alternate;}
+  .live-dot.offline{background:#ef4444;box-shadow:0 0 6px #ef4444;animation:none;}
+  @keyframes blink{0%{opacity:.3}100%{opacity:1}}
+  .header-title{font-size:.9rem;color:var(--muted);}
+  .header-badge{background:rgba(34,197,94,.12);color:var(--accent);font-size:.7rem;padding:3px 8px;border-radius:10px;font-weight:600;}
+  .price-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;}
+  .price-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}
+  .price-value{font-size:1.7rem;font-weight:900;color:var(--fg);font-family:'JetBrains Mono',monospace;}
+  .signal-panel{padding:16px;border-radius:12px;margin-bottom:16px;transition:all .3s ease;text-align:center;}
+  .signal-direction{font-size:1.5rem;font-weight:900;margin-bottom:4px;}
+  .signal-bias{font-size:.75rem;color:var(--muted);margin-bottom:8px;}
+  .signal-panel.BUY{background:rgba(34,197,94,.08);border:2px solid var(--accent);box-shadow:0 0 15px rgba(34,197,94,.2);}
+  .signal-panel.SELL{background:rgba(255,68,68,.08);border:2px solid var(--accent2);box-shadow:0 0 15px rgba(255,68,68,.2);}
+  .signal-panel.NEUTRAL{background:var(--card);border:1px solid var(--border);}
+  .levels-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+  .level-box{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 6px;text-align:center;}
+  .level-title{font-size:.65rem;font-weight:bold;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}
+  .level-val{font-size:.85rem;font-weight:700;font-family:'JetBrains Mono',monospace;}
+  .level-box.entry .level-val{color:var(--accent);}
+  .level-box.tp .level-val{color:var(--accent);}
+  .level-box.sl .level-val{color:var(--accent2);}
+  .diag-container{background:var(--card);border-radius:8px;padding:10px 12px;font-size:.7rem;}
+  .diag-row{display:flex;justify-content:space-between;margin-bottom:4px;color:var(--muted);}
+  .diag-val{font-weight:600;color:var(--fg);font-family:'JetBrains Mono',monospace;}
+  .footer{text-align:center;font-size:.65rem;color:var(--muted);margin-top:14px;}
 </style>
 </head>
 <body>
 <div class="app-card">
-<div class="header">
-<div class="header-left">
-<div class="live-dot" id="live-dot"></div>
-<div class="header-title">Volatility Indices</div>
-</div>
-<div class="header-badge" id="strategy-badge">EMA + ATR</div>
-</div>
+  <div class="header">
+    <div class="header-left">
+      <div class="live-dot" id="live-dot"></div>
+      <div class="header-title">Volatility Indices</div>
+    </div>
+    <div class="header-badge" id="strategy-badge">EMA + ATR</div>
+  </div>
 
-<div class="price-card"><div class="price-label">Live Price</div><div class="price-value" id="price-val">--</div></div>
+  <div class="price-card"><div class="price-label">Live Price</div><div class="price-value" id="price-val">--</div></div>
 
-<div class="signal-panel" id="signal-panel"><div class="signal-direction" id="signal-dir">ANALYZING…</div><div class="signal-bias" id="signal-desc">Connecting…</div></div>
+  <div class="signal-panel" id="signal-panel">
+    <div class="signal-direction" id="signal-dir">ANALYZING…</div>
+    <div class="signal-bias" id="signal-desc">Connecting…</div>
+  </div>
 
-<div class="levels-grid">
-<div class="level-box entry"><div class="level-title">R_75 Entry</div><div class="level-val" id="entry-75">---</div></div>
-<div class="level-box tp"><div class="level-title">R_75 TP</div><div class="level-val" id="tp-75">---</div></div>
-<div class="level-box sl"><div class="level-title">R_75 SL</div><div class="level-val" id="sl-75">---</div></div>
+  <div class="levels-grid" id="levels-grid">
+    <div class="level-box entry"><div class="level-title">R_75 Entry</div><div class="level-val" id="entry-75">---</div></div>
+    <div class="level-box tp"><div class="level-title">R_75 TP</div><div class="level-val" id="tp-75">---</div></div>
+    <div class="level-box sl"><div class="level-title">R_75 SL</div><div class="level-val" id="sl-75">---</div></div>
 
-<div class="level-box entry"><div class="level-title">R_500 Entry</div><div class="level-val" id="entry-500">---</div></div>
-<div class="level-box tp"><div class="level-title">R_500 TP</div><div class="level-val" id="tp-500">---</div></div>
-<div class="level-box sl"><div class="level-title">R_500 SL</div><div class="level-val" id="sl-500">---</div></div>
+    <div class="level-box entry"><div class="level-title">R_500 Entry</div><div class="level-val" id="entry-500">---</div></div>
+    <div class="level-box tp"><div class="level-title">R_500 TP</div><div class="level-val" id="tp-500">---</div></div>
+    <div class="level-box sl"><div class="level-title">R_500 SL</div><div class="level-val" id="sl-500">---</div></div>
 
-<div class="level-box entry"><div class="level-title">R_2000 Entry</div><div class="level-val" id="entry-2000">---</div></div>
-<div class="level-box tp"><div class="level-title">R_2000 TP</div><div class="level-val" id="tp-2000">---</div></div>
-<div class="level-box sl"><div class="level-title">R_2000 SL</div><div class="level-val" id="sl-2000">---</div></div>
-</div>
+    <div class="level-box entry"><div class="level-title">R_2000 Entry</div><div class="level-val" id="entry-2000">---</div></div>
+    <div class="level-box tp"><div class="level-title">R_2000 TP</div><div class="level-val" id="tp-2000">---</div></div>
+    <div class="level-box sl"><div class="level-title">R_2000 SL</div><div class="level-val" id="sl-2000">---</div></div>
+  </div>
 
-<div class="diag-container">
-<div class="diag-row"><span>Fast EMA (20):</span><span class="diag-val" id="ema-fast-75">---</span></div>
-<div class="diag-row"><span>Slow EMA (50):</span><span class="diag-val" id="ema-slow-75">---</span></div>
-<div class="diag-row"><span>ATR (14):</span><span class="diag-val" id="atr-75">---</span></div>
-</div>
+  <div class="diag-container">
+    <div class="diag-row"><span>Fast EMA (20):</span><span class="diag-val" id="ema-fast-75">---</span></div>
+    <div class="diag-row"><span>Slow EMA (50):</span><span class="diag-val" id="ema-slow-75">---</span></div>
+    <div class="diag-row"><span>ATR (14):</span><span class="diag-val" id="atr-75">---</span></div>
+  </div>
 
-<div class="footer">Live Algo Stream • Deriv WS</div>
+  <div class="footer">Live Algo Stream • Deriv WS</div>
 </div>
 
 <script>
-/* --- CONFIG --- */
 const CONFIG = {
-APP_ID: '1089',
-SYMBOLS: ['R_75', 'R_500', 'R_2000'],
-EMA_FAST: 20,
-EMA_SLOW: 50,
-ATR_PERIOD: 14,
-TP_MULT: 1.5,
-SL_MULT: 1.0
+  APP_ID: '1089',
+  SYMBOLS: ['R_75', 'R_500', 'R_2000'],
+  EMA_FAST: 20,
+  EMA_SLOW: 50,
+  ATR_PERIOD: 14,
+  TP_MULT: 1.5,
+  SL_MULT: 1.0,
+  STORAGE_KEY: 'derivSignalState'
 };
 
-/* --- STATE --- */
 let sockets = new Map();
 let priceHistory = {};
 let watchDog = {};
 let pingIntervals = new Map();
-const STORAGE_KEY = 'derivSignalState';
 
-/* --- UI HELPERS --- */
 function setElement(id, txt){ document.getElementById(id).textContent = txt; }
 function addClass(id, cls){ document.getElementById(id).className = cls; }
 function removeClass(id, cls){ document.getElementById(id).classList.remove(cls); }
 function updateLevel(id, val){ setElement(id, val===null?'---':val.toFixed(4)); }
 
-/* --- CALCULATIONS --- */
 function calculateEMA(data, period){
-const k = 2/(period+1);
-let ema = data.slice(0,period).reduce((a,b)=>a+b,0)/period;
-for(let i=period;i<data.length;i++) ema = data[i]*k + ema*(1-k);
-return ema;
+  const k = 2/(period+1);
+  let ema = data.slice(0,period).reduce((a,b)=>a+b,0)/period;
+  for(let i=period;i<data.length;i++) ema = data[i]*k + ema*(1-k);
+  return ema;
 }
 function calculateATR(data, period){
-let ranges=[];
-for(let i=1;i<data.length;i++) ranges.push(Math.abs(data[i]-data[i-1]));
-const recent = ranges.slice(-period);
-return recent.reduce((a,b)=>a+b,0)/period;
+  let ranges=[];
+  for(let i=1;i<data.length;i++) ranges.push(Math.abs(data[i]-data[i-1]));
+  const recent = ranges.slice(-period);
+  return recent.reduce((a,b)=>a+b,0)/period;
 }
 
-/* --- SIGNAL LOGIC --- */
 function determineSignal(emaFast, emaSlow, price, atr){
-const emaDiff = emaFast - emaSlow;
-const priceDiff = price - emaFast;
-if(emaDiff > 0 && priceDiff > atr * 0.5){
-return { direction: 'BUY', bias: 'Strong Bullish Momentum' };
-}else if(emaDiff < 0 && priceDiff < -atr * 0.5){
-return { direction: 'SELL', bias: 'Strong Bearish Momentum' };
-}else{
-return { direction: 'NEUTRAL', bias: 'Consolidation' };
-}
+  const emaDiff = emaFast - emaSlow;
+  const priceDiff = price - emaFast;
+  if(emaDiff > 0 && priceDiff > atr * 0.5){
+    return { direction:'BUY', bias:'Strong Bullish Momentum' };
+  }else if(emaDiff < 0 && priceDiff < -atr * 0.5){
+    return { direction:'SELL', bias:'Strong Bearish Momentum' };
+  }else{
+    return { direction:'NEUTRAL', bias:'Consolidating' };
+  }
 }
 
-/* --- WEBSOCKET --- */
 function connectWS(symbol){
-const ws = new WebSocket(wss://ws.derivws.com/websockets/v3?app_id=${CONFIG.APP_ID});
-ws.onopen = ()=>{
-ws.send(JSON.stringify({ ticks_history:symbol, count:200, end:'latest', style:'ticks' }));
-ws.send(JSON.stringify({ ticks:symbol, subscribe:1 }));
-clearInterval(pingIntervals.get(symbol));
-pingIntervals.set(symbol, setInterval(()=>ws.send(JSON.stringify({ping:1})),15000));
-resetWatchDog(symbol);
-};
-ws.onmessage = e=>{
-const data = JSON.parse(e.data);
-if(data.msg_type==='history'){
-priceHistory[symbol]=data.history.prices.map(p=>Number(p));
-processTick(symbol, data.history.prices[data.history.prices.length-1]);
-}
-if(data.msg_type==='tick') processTick(symbol, Number(data.tick.quote));
-};
-ws.onclose = ()=>{ addClass(live-dot-${symbol}, 'offline'); scheduleReconnect(symbol); };
-ws.onerror = ()=> ws.close();
-sockets.set(symbol, ws);
+  const ws = new WebSocket(wss://ws.derivws.com/websockets/v3?app_id=${CONFIG.APP_ID});
+
+  ws.onopen = ()=>{
+    ws.send(JSON.stringify({ ticks_history: symbol, count: 200, end: 'latest', style: 'ticks' }));
+    ws.send(JSON.stringify({ ticks: symbol, subscribe: 1 }));
+    clearInterval(pingIntervals.get(symbol));
+    pingIntervals.set(symbol, setInterval(()=>ws.send(JSON.stringify({ping:1})),15000));
+    resetWatchDog(symbol);
+  };
+
+  ws.onmessage = e=>{
+    const data = JSON.parse(e.data);
+    if(data.msg_type==='history'){
+      priceHistory[symbol]=data.history.prices.map(p=>Number(p));
+      processTick(symbol, data.history.prices[data.history.prices.length-1]);
+    }
+    if(data.msg_type==='tick'){
+      processTick(symbol, Number(data.tick.quote));
+    }
+  };
+
+  ws.onclose = ()=>{ addClass('live-dot', 'offline'); scheduleReconnect(symbol); };
+  ws.onerror = ()=> ws.close();
+  sockets.set(symbol, ws);
 }
 
 function scheduleReconnect(symbol){
-clearTimeout(watchDog[symbol]);
-watchDog[symbol]=setTimeout(()=>connectWS(symbol), 2000);
+  clearTimeout(watchDog[symbol]);
+  watchDog[symbol]=setTimeout(()=>connectWS(symbol), 2000);
 }
 function resetWatchDog(symbol){
-clearTimeout(watchDog[symbol]);
-watchDog[symbol]=setTimeout(()=>connectWS(symbol), 2000);
+  clearTimeout(watchDog[symbol]);
+  watchDog[symbol]=setTimeout(()=>connectWS(symbol), 2000);
 }
 
-/* --- PROCESS TICK --- */
 function processTick(symbol, price){
-const hist = priceHistory[symbol] || [];
-hist.push(price);
-if(hist.length > 200) hist.shift();
-priceHistory[symbol] = hist;
+  const hist = priceHistory[symbol]||[];
+  hist.push(price);
+  if(hist.length>200) hist.shift();
+  priceHistory[symbol]=hist;
 
-const prices = hist.slice();
-const emaFast = calculateEMA(prices, CONFIG.EMA_FAST);
-const emaSlow = calculateEMA(prices, CONFIG.EMA_SLOW);
-const atr = calculateATR(prices, CONFIG.ATR_PERIOD);
+  const prices = hist.slice();
+  const emaFast = calculateEMA(prices, CONFIG.EMA_FAST);
+  const emaSlow = calculateEMA(prices, CONFIG.EMA_SLOW);
+  const atr = calculateATR(prices, CONFIG.ATR_PERIOD);
 
-// Update UI
-const priceEl = document.getElementById('price-val');
-const diagFast = document.getElementById(ema-fast-${symbol});
-const diagSlow = document.getElementById(ema-slow-${symbol});
-const diagATR = document.getElementById(atr-${symbol}`);
+  setElement('price-val', price.toFixed(4));
+  setElement(ema-fast-${symbol}, emaFast.toFixed(4));
+  setElement(ema-slow-${symbol}, emaSlow.toFixed(4));
+  setElement(atr-${symbol}, atr.toFixed(4));
 
-priceEl.textContent = price.toFixed(4);
-diagFast.textContent = emaFast.toFixed(4);
-diagSlow.textContent = emaSlow.toFixed(4);
+  const signal = determineSignal(emaFast, emaSlow, price, atr);
+  const signalDir   = document.getElementById('signal-dir');
+  const signalDesc  = document.getElementById('signal-desc');
+  const signalPanel = document.getElementById('signal-panel');
+
+  removeClass(signalPanel, 'BUY');
+  removeClass(signalPanel, 'SELL');
+  removeClass(signalPanel, 'NEUTRAL');
+
+  switch(signal.direction){
+    case 'BUY':   addClass(signalPanel, 'BUY');   break;
+    case 'SELL':  addClass(signalPanel, 'SELL');  break;
+    default:      addClass(signalPanel, 'NEUTRAL');break;
+  }
+  signalDir.textContent = signal.direction==='BUY' ? 'STRONG BUY' :
+                          signal.direction==='SELL' ? 'STRONG SELL' : 'NEUTRAL';
+  signalDesc.textContent = signal.bias;
+
+  const tpPrice = price + (atr * CONFIG.TP_MULT);
+  const slPrice = price - (atr * CONFIG.SL_MULT);
+  updateLevel(entry-${symbol}, price.toFixed(4));
+  updateLevel(tp-${symbol}, tpPrice.toFixed(4));
+  updateLevel(sl-${symbol}, slPrice.toFixed(4));
+}
+
+// Initialize connections
+CONFIG.SYMBOLS.forEach(symbol => {
+  connectWS(symbol);
+  document.querySelectorAll(#${symbol} .level-val).forEach(el => el.id = el.id || ${el.parentElement.id}-${el.textContent});
+});
+</script>
+</body>
+</html>
+
