@@ -2,162 +2,241 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>V75 • Signal Engine • Kayden 2077</title>
+<title>Deriv Volatility Indices – Live Signal Engine</title>
 <style>
-:root {
---bg:#0b0f19;
---card:#121826;
---border:#1f293d;
---fg:#ffffff;
---muted:#64748b;
---accent:#06d6a0; /* neon teal */
---accent2:#ff266a; /* neon pink */
---accent3:#fbbf24; /* neon amber */
+:root{
+--bg:#0b0f19; /* deep‑space */
+--card:#121826; /* card background */
+--border:#1f293d; /* card border */
+--fg:#ffffff; /* primary text */
+--muted:#64748b; /* secondary text */
+--accent:#22c55e; /* neon‑green (BUY) */
+--accent2:#ef4444; /* neon‑red (SELL) */
+--accent3:#fbbf24; /* neon‑amber (TP) */
 }
-
-* { box-sizing: border-box; margin:0; padding:0; }
-body {
-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-background: var(--bg);
-color: var(--fg);
-display: flex;
-justify-content: center;
-align-items: center;
-min-height: 100vh;
-padding: 12px;
-box-sizing: border-box;
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+background:var(--bg);
+color:var(--fg);
+display:flex;justify-content:center;align-items:center;
+min-height:100vh;padding:12px;box-sizing:border-box;
 }
-
-/* --- Theme Toggle --- */
-#theme-toggle {
-position: fixed; top: 12px; right: 12px;
-background: var(--card); border: 1px solid var(--border);
-color: var(--fg); padding: 6px 10px; border-radius: 8px; cursor: pointer;
-z-index: 100; font-size: 0.85rem;
+.app-card{
+background:var(--card);
+border:1px solid var(--border);
+border-radius:16px;
+padding:20px;
+max-width:380px;
+width:100%;
+box-shadow:0 12px 30px rgba(0,0,0,.6);
 }
-#theme-toggle:hover { background: var(--border); }
-
-/* --- App Card --- */
-.app-card {
-background: var(--card);
-border: 1px solid var(--border);
-border-radius: 16px;
-padding: 20px;
-width: 100%;
-max-width: 400px;
-box-shadow: 0 12px 36px rgba(0,0,0,0.6);
-}
-
-.header {
-display: flex; justify-content: space-between; align-items: center;
-margin-bottom: 16px;
-}
-.header-left { display: flex; align-items: center; gap: 6px; }
-.live-dot {
-width: 8px; height: 8px; border-radius: 50%;
-box-shadow: 0 0 6px currentColor;
-animation: blink 1.2s infinite alternate;
-}
-.live-dot.offline { background: #ff266a; box-shadow: 0 0 6px #ff266a; animation: none; }
-@keyframes blink { 0%{opacity:0.3} 100%{opacity:1} }
-
-.header-title { font-size: 0.9rem; color: var(--muted); }
-.header-badge {
-background: rgba(6,214,160,0.12); color: var(--accent);
-font-size: 0.7rem; padding: 3px 8px; border-radius: 10px; font-weight: 600;
-}
-
-/* --- Price --- */
-.price-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align:center; margin-bottom:16px; }
-.price-label { font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
-.price-value { font-size:1.7rem; font-weight:900; color:var(--fg); font-family: 'JetBrains Mono', monospace; }
-
-/* --- Signal Panel --- */
-.signal-panel { border-radius:12px; padding:16px; text-align:center; margin-bottom:16px; transition:all .3s ease; }
-.signal-direction { font-size:1.5rem; font-weight:900; letter-spacing:1px; margin-bottom:4px; }
-.signal-bias { font-size:0.75rem; color:var(--muted); margin-bottom:8px; }
-
-.signal-panel.BUY { background: rgba(6,214,160,0.08); border:2px solid var(--accent); box-shadow:0 0 18px rgba(6,214,160,0.18); }
-.signal-panel.BUY .signal-direction { color: var(--accent); }
-.signal-panel.SELL { background: rgba(255,38,106,0.08); border:2px solid var(--accent2); box-shadow:0 0 18px rgba(255,38,106,0.18); }
-.signal-panel.SELL .signal-direction { color: var(--accent2); }
-.signal-panel.NEUTRAL { background: var(--card); border:1px solid var(--border); }
-
-/* --- Levels Grid --- */
-.levels-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
-.level-box { background: var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 6px; text-align:center; }
-.level-title { font-size:0.65rem; font-weight:bold; color:var(--muted); text-transform:uppercase; margin-bottom:4px; }
-.level-val { font-size:0.85rem; font-weight:700; font-family:'JetBrains Mono',monospace; }
-.level-box.entry .level-val { color: var(--accent); }
-.level-box.tp .level-val { color: var(--accent); }
-.level-box.sl .level-val { color: var(--accent2); }
-
-/* --- Diagnostics --- */
-.diag-container { background: var(--card); border-radius:8px; padding:10px 12px; font-size:0.7rem; }
-.diag-row { display:flex; justify-content:space-between; margin-bottom:4px; color:var(--muted); }
-.diag-row:last-child { margin-bottom:0; }
-.diag-val { font-weight:600; color:var(--fg); font-family:'JetBrains Mono',monospace; }
-
-/* --- Footer / Controls --- */
-.footer { text-align:center; font-size:0.65rem; color:var(--muted); margin-top:14px; }
-.btn-copy { width:100%; padding:8px; margin-top:6px; background:transparent; border:1px solid var(--border); border-radius:8px; color:var(--fg); cursor:pointer; font-size:0.8rem; transition:background .2s; }
-.btn-copy:hover { background: var(--border); }
-
-/* --- Config Overlay (simple inline) --- */
-.config-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); display:none; align-items:center; justify-content:center; z-index:200; }
-.config-overlay.active { display:flex; }
-.config-box { background:var(--card); padding:24px; border-radius:12px; width:90%; max-width:320px; color:var(--fg); }
-.config-box h3 { margin-bottom:12px; font-size:1rem; color:var(--accent); text-align:center; }
-.config-box input { width:100%; padding:8px; margin:4px 0; background:var(--bg); border:1px solid var(--border); color:var(--fg); border-radius:6px; font-size:0.85rem; }
-.config-box button { width:100%; padding:8px; margin-top:10px; background:var(--accent); color:var(--bg); border:none; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.9rem; }
-.config-box button:hover { background:var(--accent2); }
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.live-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 6px currentColor;animation:blink 1s infinite alternate;}
+.live-dot.offline{background:#ef4444;box-shadow:0 0 6px #ef4444;animation:none;}
+@keyframes blink{0%{opacity:.3}100%{opacity:1}}
+.header-title{font-size:.9rem;color:var(--muted);}
+.header-badge{background:rgba(34,197,94,.12);color:var(--accent);font-size:.7rem;padding:3px 8px;border-radius:10px;font-weight:600;}
+.price-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;}
+.price-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}
+.price-value{font-size:1.7rem;font-weight:900;color:var(--fg);font-family:'JetBrains Mono',monospace;}
+.signal-panel{padding:16px;border-radius:12px;margin-bottom:16px;transition:all .3s ease;text-align:center;}
+.signal-direction{font-size:1.5rem;font-weight:900;margin-bottom:4px;}
+.signal-bias{font-size:.75rem;color:var(--muted);margin-bottom:8px;}
+.signal-panel.BUY{background:rgba(34,197,94,.08);border:2px solid var(--accent);box-shadow:0 0 15px rgba(34,197,94,.2);}
+.signal-panel.SELL{background:rgba(255,68,68,.08);border:2px solid var(--accent2);box-shadow:0 0 15px rgba(255,68,68,.2);}
+.signal-panel.NEUTRAL{background:var(--card);border:1px solid var(--border);}
+.levels-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.level-box{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 6px;text-align:center;}
+.level-title{font-size:.65rem;font-weight:bold;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}
+.level-val{font-size:.85rem;font-weight:700;font-family:'JetBrains Mono',monospace;}
+.level-box.entry .level-val{color:var(--accent);}
+.level-box.tp .level-val{color:var(--accent);}
+.level-box.sl .level-val{color:var(--accent2);}
+.diag-container{background:var(--card);border-radius:8px;padding:10px 12px;font-size:.7rem;}
+.diag-row{display:flex;justify-content:space-between;margin-bottom:4px;color:var(--muted);}
+.diag-val{font-weight:600;color:var(--fg);font-family:'JetBrains Mono',monospace;}
+.footer{text-align:center;font-size:.65rem;color:var(--muted);margin-top:14px;}
 </style>
 </head>
 <body>
-
-<!-- Theme Toggle -->
-<button id="theme-toggle" aria-label="Toggle theme">🌙</button>
-
-<!-- App Card -->
 <div class="app-card">
 <div class="header">
 <div class="header-left">
 <div class="live-dot" id="live-dot"></div>
-<div class="header-title">Volatility 75 Index</div>
+<div class="header-title">Volatility Indices</div>
 </div>
 <div class="header-badge" id="strategy-badge">EMA + ATR</div>
 </div>
 
-<!-- Current Price -->
-<div class="price-card">
-<div class="price-label">Live Market Price</div>
-<div class="price-value" id="price-val">0.0000</div>
+<!-- Live price -->
+<div class="price-card"><div class="price-label">Live Price</div><div class="price-value" id="price-val">--</div></div>
+
+<!-- Signal panel -->
+<div class="signal-panel" id="signal-panel"><div class="signal-direction" id="signal-dir">ANALYZING…</div><div class="signal-bias" id="signal-desc">Connecting…</div></div>
+
+<!-- Levels grid -->
+<div class="levels-grid" id="levels-grid">
+<!-- R_75 -->
+<div class="level-box entry"><div class="level-title">R_75 Entry</div><div class="level-val" id="entry-75">---</div></div>
+<div class="level-box tp"><div class="level-title">R_75 TP</div><div class="level-val" id="tp-75">---</div></div>
+<div class="level-box sl"><div class="level-title">R_75 SL</div><div class="level-val" id="sl-75">---</div></div>
+
+<!-- R_500 -->
+<div class="level-box entry"><div class="level-title">R_500 Entry</div><div class="level-val" id="entry-500">---</div></div>
+<div class="level-box tp"><div class="level-title">R_500 TP</div><div class="level-val" id="tp-500">---</div></div>
+<div class="level-box sl"><div class="level-title">R_500 SL</div><div class="level-val" id="sl-500">---</div></div>
+
+<!-- R_2000 -->
+<div class="level-box entry"><div class="level-title">R_2000 Entry</div><div class="level-val" id="entry-2000">---</div></div>
+<div class="level-box tp"><div class="level-title">R_2000 TP</div><div class="level-val" id="tp-2000">---</div></div>
+<div class="level-box sl"><div class="level-title">R_2000 SL</div><div class="level-val" id="sl-2000">---</div></div>
 </div>
 
-<!-- Directional Signal Card -->
-<div class="signal-panel" id="signal-panel">
-<div class="signal-direction" id="signal-dir">ANALYZING…</div>
-<div class="signal-bias" id="signal-desc">Connecting…</div>
-</div>
-
-<!-- Trade Execution Levels -->
-<div class="levels-grid">
-<div class="level-box entry">
-<div class="level-title">Entry Point</div>
-<div class="level-val" id="level-entry">---</div>
-</div>
-<div class="level-box tp">
-<div class="level-title">Take Profit</div>
-<div class="level-val" id="level-tp">---</div>
-</div>
-<div class="level-box sl">
-<div class="level-title">Stop Loss</div>
-<div class="level-val" id="level-sl">---</div>
-</div>
-</div>
-
-<!-- Technical Analysis Diagnostics -->
+<!-- Diagnostics -->
 <div class="diag-container">
-<div class="diag-row"><span>Fast EMA (20):</span><span class="diag-val" id="ema-fast">---</span></div>
-<div class="diag-row"><span>Slow EMA (50):</span><span class="diag
+<div class="diag-row"><span>Fast EMA (20):</span><span class="diag-val" id="ema-fast-75">---</span></div>
+<div class="diag-row"><span>Slow EMA (50):</span><span class="diag-val" id="ema-slow-75">---</span></div>
+<div class="diag-row"><span>ATR (14):</span><span class="diag-val" id="atr-75">---</span></div>
+</div>
+
+<div class="footer">Live Algo Stream • Deriv WS</div>
+</div>
+
+<script>
+/* --------------------------------------------------------------
+CONFIGURATION
+-------------------------------------------------------------- */
+const CONFIG = {
+// Deriv WebSocket – replace APP_ID with your own if you have one.
+// For public read‑only streams you can use the demo app_id = 1089.
+APP_ID: '1089',
+// Symbols we want to track
+SYMBOLS: ['R_75', 'R_500', 'R_2000'],
+// EMA / ATR parameters
+EMA_FAST: 20,
+EMA_SLOW: 50,
+ATR_PERIOD: 14,
+// TP / SL multipliers (relative to ATR)
+TP_MULT: 1.5,
+SL_MULT: 1.0,
+// Risk % per trade (used only for UI display)
+RISK_PERCENT: 1
+};
+
+/* --------------------------------------------------------------
+STATE & STORAGE
+-------------------------------------------------------------- */
+let sockets = new Map(); // symbol → WebSocket
+let priceHistory = {}; // symbol → array of recent prices
+let watchDog = {}; // symbol → timeout handle
+const STORAGE_KEY = 'derivSignalState';
+let savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+/* --------------------------------------------------------------
+UI HELPERS
+-------------------------------------------------------------- */
+function setElement(id, txt){ document.getElementById(id).textContent = txt; }
+function addClass(id, cls){ document.getElementById(id).className = cls; }
+function updateLevel(id, val){ setElement(id, val===null?'---':val.toFixed(4)); }
+
+/* --------------------------------------------------------------
+CALCULATIONS
+-------------------------------------------------------------- */
+function calculateEMA(data, period){
+const k = 2/(period+1);
+let ema = data.slice(0,period).reduce((a,b)=>a+b,0)/period;
+for(let i=period;i<data.length;i++){
+ema = data[i]*k + ema*(1-k);
+}
+return ema;
+}
+function calculateATR(data, period){
+let ranges=[];
+for(let i=1;i<data.length;i++) ranges.push(Math.abs(data[i]-data[i-1]));
+const recent = ranges.slice(-period);
+return recent.reduce((a,b)=>a+b,0)/period;
+}
+
+/* --------------------------------------------------------------
+WEBSOCKET MANAGEMENT
+-------------------------------------------------------------- */
+function connectWS(symbol){
+const ws = new WebSocket(wss://ws.derivws.com/websockets/v3?app_id=${CONFIG.APP_ID});
+
+ws.onopen = ()=>{
+// 1️⃣ Request historical ticks (once per symbol)
+ws.send(JSON.stringify({
+ticks_history:symbol,
+count: 200,
+end:'latest',
+style:'ticks'
+}));
+// 2️⃣ Subscribe to live ticks
+ws.send(JSON.stringify({ ticks:symbol, subscribe:1 }));
+// 3️⃣ Start ping / watchdog
+clearInterval(pingIntervals.get(symbol));
+pingIntervals.set(symbol, setInterval(()=>ws.send(JSON.stringify({ping:1})),15000));
+resetWatchDog(symbol);
+};
+ws.onmessage = e=>{
+const data = JSON.parse(e.data);
+if(data.msg_type==='history'){
+priceHistory[symbol]=data.history.prices.map(p=>Number(p));
+// we already have enough data to compute EMA/ATR now
+processTick(symbol, data.history.prices[data.history.prices.length-1]);
+}
+if(data.msg_type==='tick'){
+processTick(symbol, Number(data.tick.quote));
+}
+};
+ws.onclose = ()=>{
+addClass(live-dot-${symbol}, 'offline');
+scheduleReconnect(symbol);
+};
+ws.onerror = ()=> ws.close();
+sockets.set(symbol, ws);
+}
+
+/* --------------------------------------------------------------
+RECONNECT LOGIC
+-------------------------------------------------------------- */
+function scheduleReconnect(symbol){
+clearTimeout(watchDog[symbol]);
+watchDog[symbol]=setTimeout(()=>connectWS(symbol), 2000);
+}
+function resetWatchDog(symbol){
+clearTimeout(watchDog[symbol]);
+watchDog[symbol]=setTimeout(()=>connectWS(symbol), 2000);
+}
+
+/* --------------------------------------------------------------
+PROCESS A SINGLE TICK
+-------------------------------------------------------------- */
+function processTick(symbol, price){
+const hist = priceHistory[symbol]||[];
+hist.push(price);
+if(hist.length>200) hist.shift();
+priceHistory[symbol]=hist;
+
+// ---- EMA & ATR ----
+const prices = hist.slice();
+const emaFast = calculateEMA(prices, CONFIG.EMA_FAST);
+const emaSlow = calculateEMA(prices, CONFIG.EMA_SLOW);
+const atr = calculateATR(prices, CONFIG.ATR_PERIOD);
+
+// ---- UI updates ----
+const priceEl = document.getElementById(price-val);
+const entryEl = document.getElementById(entry-${symbol});
+const tpEl = document.getElementById(tp-${symbol});
+const slEl = document.getElementById(sl-${symbol});
+const diagFast = document.getElementById(ema-fast-${symbol});
+const diagSlow = document.getElementById(ema-slow-${symbol});
+const diagATR = document.getElementById(atr-${symbol}`);
+
+priceEl.textContent = price.toFixed(4);
+diagFast.textContent = emaFast.toFixed(4);
+diagSlow.textContent = emaSlow.toFixed(4);
+diagATR.textContent = atr.toFixed(4);
+
+// ---- SIGNAL LOGIC ----
