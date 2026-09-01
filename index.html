@@ -135,6 +135,8 @@
     </div>
   </header>
 
+  <div id="errorBanner" style="display:none; border:1px solid rgba(255,47,146,0.5); background:rgba(255,47,146,0.08); color:#ffb3d3; padding:10px 14px; border-radius:2px; font-size:12.5px; margin-bottom:16px;"></div>
+
   <div class="hero" id="heroPanel">
     <div class="eyebrow">CURRENT SIGNAL</div>
     <div class="signal" id="heroSignal">STANDING BY</div>
@@ -217,10 +219,27 @@ let lastFireTime = 0;
 let lastFireDir = null;
 let reqIdCounter = 1;
 const reqIdToTF = {};
+let anyDataReceived = false;
+
+function showError(text){
+  const el = document.getElementById('errorBanner');
+  el.textContent = text;
+  el.style.display = 'block';
+}
+function hideError(){
+  const el = document.getElementById('errorBanner');
+  el.style.display = 'none';
+}
+function checkStalled(){
+  if(!anyDataReceived){
+    showError('No data received from Deriv within 8s. Open the browser console (the page logs every incoming WS message) to see what — if anything — came back. This usually means the symbol code, an invalid request field, or a network/CSP block on this host.');
+  }
+}
 
 function resetState(){
   candles = {}; GRANULARITIES.forEach(g => candles[g.key] = []);
   lastPrice = null; zeroDeltaArmed = false; lastFireTime = 0; lastFireDir = null;
+  anyDataReceived = false;
   document.getElementById('tfTableBody').innerHTML = '<tr><td colspan="5" class="log-empty">Loading candle history…</td></tr>';
   setHero('none');
 }
@@ -231,16 +250,40 @@ function connect(){
   ws.onopen = () => {
     setConn('live');
     resetState();
-    GRANULARITIES.forEach(g => {
+    hideError();
+    // Stagger subscription sends slightly — firing 7 requests in the same tick
+    // has been seen to trip per-connection rate limiting on some app_ids.
+    GRANULARITIES.forEach((g, idx) => {
       const id = reqIdCounter++;
       reqIdToTF[id] = g.key;
-      ws.send(JSON.stringify({ticks_history: currentSymbol, style:'candles', granularity:g.seconds, count:200, end:'latest', subscribe:1, req_id:id}));
+      setTimeout(() => {
+        if(ws && ws.readyState === WebSocket.OPEN){
+          ws.send(JSON.stringify({ticks_history: currentSymbol, style:'candles', granularity:g.seconds, count:200, end:'latest', subscribe:1, req_id:id}));
+        }
+      }, idx * 150);
     });
-    ws.send(JSON.stringify({ticks: currentSymbol, subscribe:1, req_id:999}));
+    setTimeout(() => {
+      if(ws && ws.readyState === WebSocket.OPEN){
+        ws.send(JSON.stringify({ticks: currentSymbol, subscribe:1, req_id:999}));
+      }
+    }, GRANULARITIES.length * 150);
+
+    // If nothing useful has arrived after 8s, surface a diagnostic instead of
+    // sitting on "Loading candle history…" forever.
+    setTimeout(checkStalled, 8000);
   };
   ws.onclose = () => { setConn('down'); setTimeout(connect, 3000); };
   ws.onerror = () => { try{ws.close();}catch(e){} };
-  ws.onmessage = (msg) => handleMessage(JSON.parse(msg.data));
+  ws.onmessage = (msg) => {
+    let data;
+    try{ data = JSON.parse(msg.data); } catch(e){ console.error('Bad WS payload', e); return; }
+    console.log('Deriv WS message:', data);
+    if(data.error){
+      showError(`Deriv API error (${data.error.code || 'unknown'}): ${data.error.message || 'no message'} — request: ${JSON.stringify(data.echo_req || {})}`);
+      return;
+    }
+    handleMessage(data);
+  };
 }
 
 function setConn(state){
@@ -250,6 +293,7 @@ function setConn(state){
 }
 
 function handleMessage(data){
+  anyDataReceived = true;
   if(data.msg_type === 'candles' && data.req_id && reqIdToTF[data.req_id]){
     const tf = reqIdToTF[data.req_id];
     candles[tf] = data.candles.map(c => ({epoch:c.epoch, open:+c.open, high:+c.high, low:+c.low, close:+c.close}));
