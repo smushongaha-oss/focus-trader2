@@ -2,213 +2,439 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Deriv Volatility Indices – Live Signal Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZERO-SPREAD MTF // FOCUS AUTO TRADERS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0b0f19;--card:#121826;--border:#1f293d;--fg:#ffffff;--muted:#64748b;
-    --accent:#22c55e;--accent2:#ef4444;
+    --bg-void:#05070c;
+    --bg-panel:#0b1018;
+    --bg-panel-raised:#0f1622;
+    --line:#1c2634;
+    --cyan:#00f6ff;
+    --magenta:#ff2f92;
+    --amber:#ffb020;
+    --text-hi:#e7f6fb;
+    --text-lo:#7c92a6;
   }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg);display:flex;justify-content:center;align-items:center;min-height:100vh;padding:12px;box-sizing:border-box;}
-  .app-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:380px;width:100%;box-shadow:0 12px 30px rgba(0,0,0,.6);}
-  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
-  .live-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 6px currentColor;animation:blink 1s infinite alternate;}
-  .live-dot.offline{background:#ef4444;box-shadow:0 0 6px #ef4444;animation:none;}
-  @keyframes blink{0%{opacity:.3}100%{opacity:1}}
-  .header-title{font-size:.9rem;color:var(--muted);}
-  .header-badge{background:rgba(34,197,94,.12);color:var(--accent);font-size:.7rem;padding:3px 8px;border-radius:10px;font-weight:600;}
-  .price-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;}
-  .price-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}
-  .price-value{font-size:1.7rem;font-weight:900;color:var(--fg);font-family:'JetBrains Mono',monospace;}
-  .signal-panel{padding:16px;border-radius:12px;margin-bottom:16px;transition:all .3s ease;text-align:center;}
-  .signal-direction{font-size:1.5rem;font-weight:900;margin-bottom:4px;}
-  .signal-bias{font-size:.75rem;color:var(--muted);margin-bottom:8px;}
-  .signal-panel.BUY{background:rgba(34,197,94,.08);border:2px solid var(--accent);box-shadow:0 0 15px rgba(34,197,94,.2);}
-  .signal-panel.SELL{background:rgba(255,68,68,.08);border:2px solid var(--accent2);box-shadow:0 0 15px rgba(255,68,68,.2);}
-  .signal-panel.NEUTRAL{background:var(--card);border:1px solid var(--border);}
-  .levels-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
-  .level-box{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 6px;text-align:center;}
-  .level-title{font-size:.65rem;font-weight:bold;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}
-  .level-val{font-size:.85rem;font-weight:700;font-family:'JetBrains Mono',monospace;}
-  .level-box.entry .level-val{color:var(--accent);}
-  .level-box.tp .level-val{color:var(--accent);}
-  .level-box.sl .level-val{color:var(--accent2);}
-  .diag-container{background:var(--card);border-radius:8px;padding:10px 12px;font-size:.7rem;}
-  .diag-row{display:flex;justify-content:space-between;margin-bottom:4px;color:var(--muted);}
-  .diag-val{font-weight:600;color:var(--fg);font-family:'JetBrains Mono',monospace;}
-  .footer{text-align:center;font-size:.65rem;color:var(--muted);margin-top:14px;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(0,246,255,0.06), transparent 45%),
+      radial-gradient(ellipse at 90% 110%, rgba(255,47,146,0.05), transparent 45%),
+      var(--bg-void);
+    color:var(--text-hi);
+    font-family:'IBM Plex Mono', monospace;
+    min-height:100vh;
+    background-attachment:fixed;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
+  }
+  .wrap{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:20px 20px 60px;}
+
+  header{
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;
+    padding-bottom:18px; margin-bottom:22px; border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:baseline; gap:10px;}
+  .brand h1{
+    font-family:'Chakra Petch', sans-serif; font-weight:700; font-size:19px;
+    letter-spacing:0.02em; margin:0; color:var(--text-hi);
+  }
+  .brand span.tag{color:var(--text-lo); font-size:12px;}
+  .controls{display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+  select{
+    background:var(--bg-panel-raised); color:var(--text-hi); border:1px solid var(--line);
+    padding:8px 10px; font-family:'IBM Plex Mono', monospace; font-size:13px; border-radius:2px;
+  }
+  .status{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text-lo);}
+  .dot{width:8px; height:8px; border-radius:50%; background:#3a4552; box-shadow:none; transition:all .3s;}
+  .dot.live{background:var(--cyan); box-shadow:0 0 8px var(--cyan);}
+  .dot.down{background:var(--magenta); box-shadow:0 0 8px var(--magenta);}
+
+  .hero{
+    border:1px solid var(--line); background:var(--bg-panel); border-radius:2px;
+    padding:34px 28px; text-align:center; margin-bottom:22px; position:relative; overflow:hidden;
+    transition:border-color .3s;
+  }
+  .hero.buy{border-color:rgba(0,246,255,0.5); box-shadow:0 0 30px -8px rgba(0,246,255,0.25) inset;}
+  .hero.sell{border-color:rgba(255,47,146,0.5); box-shadow:0 0 30px -8px rgba(255,47,146,0.25) inset;}
+  .hero .eyebrow{font-size:12px; color:var(--text-lo); letter-spacing:0.08em;}
+  .hero .signal{
+    font-family:'Chakra Petch', sans-serif; font-weight:700; font-size:56px; margin:10px 0 4px;
+    color:var(--text-lo); transition:color .3s;
+  }
+  .hero.buy .signal{color:var(--cyan);}
+  .hero.sell .signal{color:var(--magenta);}
+  .hero .sub{color:var(--text-lo); font-size:13px; margin-bottom:18px;}
+  .hero .levels{display:flex; justify-content:center; gap:34px; flex-wrap:wrap;}
+  .hero .levels div{text-align:left;}
+  .hero .levels .lbl{font-size:11px; color:var(--text-lo); letter-spacing:0.04em;}
+  .hero .levels .val{font-family:'Chakra Petch', sans-serif; font-size:20px; font-weight:600;}
+  .val.tp{color:var(--cyan);} .val.sl{color:var(--magenta);} .val.entry{color:var(--text-hi);}
+
+  .grid{display:grid; grid-template-columns:1.3fr 1fr; gap:18px; margin-bottom:18px;}
+  @media(max-width:800px){.grid{grid-template-columns:1fr;}}
+
+  .panel{border:1px solid var(--line); background:var(--bg-panel); border-radius:2px; padding:18px;}
+  .panel h2{
+    font-family:'Chakra Petch', sans-serif; font-size:13px; font-weight:600; margin:0 0 14px;
+    color:var(--text-lo); padding-bottom:10px; border-bottom:1px solid var(--line);
+  }
+
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  th{text-align:left; color:var(--text-lo); font-weight:500; padding:6px 4px; font-size:11px;}
+  td{padding:7px 4px; border-top:1px solid var(--line);}
+  .tf-best{color:var(--text-hi); font-weight:600;}
+  .score-pos{color:var(--cyan);} .score-neg{color:var(--magenta);} .score-zero{color:var(--text-lo);}
+
+  .tick-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-top:1px solid var(--line);}
+  .tick-row:first-of-type{border-top:none;}
+  .tick-lbl{color:var(--text-lo); font-size:12px;}
+  .tick-val{font-family:'Chakra Petch', sans-serif; font-size:16px; font-weight:600;}
+  .flag{display:inline-block; padding:2px 8px; border-radius:2px; font-size:11px; margin-left:8px;}
+  .flag.on{background:rgba(0,246,255,0.12); color:var(--cyan); border:1px solid rgba(0,246,255,0.4);}
+  .flag.off{background:rgba(124,146,166,0.1); color:var(--text-lo); border:1px solid var(--line);}
+
+  .log{max-height:220px; overflow-y:auto;}
+  .log-row{display:grid; grid-template-columns:70px 50px 1fr 90px 90px; gap:10px; padding:8px 4px; border-top:1px solid var(--line); font-size:12px; align-items:center;}
+  .log-row:first-child{border-top:none;}
+  .log-row .dir-buy{color:var(--cyan); font-weight:600;} .log-row .dir-sell{color:var(--magenta); font-weight:600;}
+  .log-empty{color:var(--text-lo); font-size:12px; padding:14px 4px;}
+
+  footer{text-align:center; color:var(--text-lo); font-size:11.5px; margin-top:30px; line-height:1.6;}
+  footer a{color:var(--text-lo);}
 </style>
 </head>
 <body>
-<div class="app-card">
-  <div class="header">
-    <div class="header-left">
-      <div class="live-dot" id="live-dot"></div>
-      <div class="header-title">Volatility Indices</div>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <h1>ZERO-SPREAD MTF</h1>
+      <span class="tag">FOCUS AUTO TRADERS</span>
     </div>
-    <div class="header-badge" id="strategy-badge">EMA + ATR</div>
+    <div class="controls">
+      <select id="symbolSelect">
+        <option value="1HZ75V">Volatility 75 (1s) Index</option>
+        <option value="R_75">Volatility 75 Index</option>
+        <option value="1HZ100V">Volatility 100 (1s) Index</option>
+        <option value="R_100">Volatility 100 Index</option>
+        <option value="1HZ50V">Volatility 50 (1s) Index</option>
+        <option value="R_50">Volatility 50 Index</option>
+        <option value="1HZ25V">Volatility 25 (1s) Index</option>
+        <option value="R_25">Volatility 25 Index</option>
+        <option value="R_10">Volatility 10 Index</option>
+      </select>
+      <div class="status"><span class="dot" id="connDot"></span><span id="connLabel">Connecting…</span></div>
+    </div>
+  </header>
+
+  <div class="hero" id="heroPanel">
+    <div class="eyebrow">CURRENT SIGNAL</div>
+    <div class="signal" id="heroSignal">STANDING BY</div>
+    <div class="sub" id="heroSub">Waiting for a zero-delta tick and full multi-timeframe confluence…</div>
+    <div class="levels">
+      <div><div class="lbl">ENTRY</div><div class="val entry" id="lvlEntry">—</div></div>
+      <div><div class="lbl">TAKE PROFIT</div><div class="val tp" id="lvlTP">—</div></div>
+      <div><div class="lbl">STOP LOSS</div><div class="val sl" id="lvlSL">—</div></div>
+      <div><div class="lbl">BEST TIMEFRAME</div><div class="val" id="lvlTF">—</div></div>
+    </div>
   </div>
 
-  <div class="price-card"><div class="price-label">Live Price</div><div class="price-value" id="price-val">--</div></div>
+  <div class="grid">
+    <div class="panel">
+      <h2>TIMEFRAME SCANNER — CCI(14) + EMA(50) CONFLUENCE</h2>
+      <table>
+        <thead><tr><th>TF</th><th>CCI</th><th>Trend</th><th>Zone</th><th>Score</th></tr></thead>
+        <tbody id="tfTableBody">
+          <tr><td colspan="5" class="log-empty">Loading candle history…</td></tr>
+        </tbody>
+      </table>
+    </div>
 
-  <div class="signal-panel" id="signal-panel">
-    <div class="signal-direction" id="signal-dir">ANALYZING…</div>
-    <div class="signal-bias" id="signal-desc">Connecting…</div>
+    <div class="panel">
+      <h2>LIVE FEED</h2>
+      <div class="tick-row">
+        <span class="tick-lbl">Last price</span>
+        <span class="tick-val" id="lastPrice">—</span>
+      </div>
+      <div class="tick-row">
+        <span class="tick-lbl">Tick delta</span>
+        <span class="tick-val" id="tickDelta">—</span>
+      </div>
+      <div class="tick-row">
+        <span class="tick-lbl">Zero-delta window</span>
+        <span><span class="flag off" id="zeroFlag">ARMED: NO</span></span>
+      </div>
+      <div class="tick-row">
+        <span class="tick-lbl">ATR (best TF)</span>
+        <span class="tick-val" id="atrVal">—</span>
+      </div>
+    </div>
   </div>
 
-  <div class="levels-grid" id="levels-grid">
-    <div class="level-box entry"><div class="level-title">R_75 Entry</div><div class="level-val" id="entry-75">---</div></div>
-    <div class="level-box tp"><div class="level-title">R_75 TP</div><div class="level-val" id="tp-75">---</div></div>
-    <div class="level-box sl"><div class="level-title">R_75 SL</div><div class="level-val" id="sl-75">---</div></div>
-
-    <div class="level-box entry"><div class="level-title">R_500 Entry</div><div class="level-val" id="entry-500">---</div></div>
-    <div class="level-box tp"><div class="level-title">R_500 TP</div><div class="level-val" id="tp-500">---</div></div>
-    <div class="level-box sl"><div class="level-title">R_500 SL</div><div class="level-val" id="sl-500">---</div></div>
-
-    <div class="level-box entry"><div class="level-title">R_2000 Entry</div><div class="level-val" id="entry-2000">---</div></div>
-    <div class="level-box tp"><div class="level-title">R_2000 TP</div><div class="level-val" id="tp-2000">---</div></div>
-    <div class="level-box sl"><div class="level-title">R_2000 SL</div><div class="level-val" id="sl-2000">---</div></div>
+  <div class="panel">
+    <h2>SIGNAL LOG</h2>
+    <div class="log" id="signalLog">
+      <div class="log-empty">No signals fired yet this session.</div>
+    </div>
   </div>
 
-  <div class="diag-container">
-    <div class="diag-row"><span>Fast EMA (20):</span><span class="diag-val" id="ema-fast-75">---</span></div>
-    <div class="diag-row"><span>Slow EMA (50):</span><span class="diag-val" id="ema-slow-75">---</span></div>
-    <div class="diag-row"><span>ATR (14):</span><span class="diag-val" id="atr-75">---</span></div>
-  </div>
+  <footer>
+    Public market data via the Deriv WebSocket API. "Zero-delta window" flags a tick with no price<br>
+    movement from the previous tick — the closest live-feed analog to the zero-spread moment seen on<br>
+    MT5, since Deriv's public API streams a single mid price rather than broker bid/ask.<br>
+    Not financial advice. Verify signals against your MT5 terminal before trading live.
+  </footer>
 
-  <div class="footer">Live Algo Stream • Deriv WS</div>
 </div>
 
 <script>
-const CONFIG = {
-  APP_ID: '1089',
-  SYMBOLS: ['R_75', 'R_500', 'R_2000'],
-  EMA_FAST: 20,
-  EMA_SLOW: 50,
-  ATR_PERIOD: 14,
-  TP_MULT: 1.5,
-  SL_MULT: 1.0,
-  STORAGE_KEY: 'derivSignalState'
-};
+const GRANULARITIES = [
+  {key:'M1', label:'M1', seconds:60},
+  {key:'M5', label:'M5', seconds:300},
+  {key:'M15', label:'M15', seconds:900},
+  {key:'M30', label:'M30', seconds:1800},
+  {key:'H1', label:'H1', seconds:3600},
+  {key:'H4', label:'H4', seconds:14400},
+];
+const CCI_PERIOD = 14, CCI_OB = 100, CCI_OS = -100, EMA_PERIOD = 50, ATR_PERIOD = 14;
+const ATR_TP_MULT = 2.0, ATR_SL_MULT = 1.0;
+const FIRE_COOLDOWN_MS = 60000;
 
-let sockets = new Map();
-let priceHistory = {};
-let watchDog = {};
-let pingIntervals = new Map();
+let ws = null;
+let currentSymbol = document.getElementById('symbolSelect').value;
+let candles = {};          // { M1: [{epoch,open,high,low,close}], ... }
+let lastPrice = null;
+let zeroDeltaArmed = false;
+let lastFireTime = 0;
+let lastFireDir = null;
+let reqIdCounter = 1;
+const reqIdToTF = {};
 
-function setElement(id, txt){ document.getElementById(id).textContent = txt; }
-function addClass(id, cls){ document.getElementById(id).className = cls; }
-function removeClass(id, cls){ document.getElementById(id).classList.remove(cls); }
-function updateLevel(id, val){ setElement(id, val===null?'---':val.toFixed(4)); }
+function resetState(){
+  candles = {}; GRANULARITIES.forEach(g => candles[g.key] = []);
+  lastPrice = null; zeroDeltaArmed = false; lastFireTime = 0; lastFireDir = null;
+  document.getElementById('tfTableBody').innerHTML = '<tr><td colspan="5" class="log-empty">Loading candle history…</td></tr>';
+  setHero('none');
+}
 
-function calculateEMA(data, period){
+function connect(){
+  setConn('connecting');
+  ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089');
+  ws.onopen = () => {
+    setConn('live');
+    resetState();
+    GRANULARITIES.forEach(g => {
+      const id = reqIdCounter++;
+      reqIdToTF[id] = g.key;
+      ws.send(JSON.stringify({ticks_history: currentSymbol, style:'candles', granularity:g.seconds, count:200, end:'latest', subscribe:1, req_id:id}));
+    });
+    ws.send(JSON.stringify({ticks: currentSymbol, subscribe:1, req_id:999}));
+  };
+  ws.onclose = () => { setConn('down'); setTimeout(connect, 3000); };
+  ws.onerror = () => { try{ws.close();}catch(e){} };
+  ws.onmessage = (msg) => handleMessage(JSON.parse(msg.data));
+}
+
+function setConn(state){
+  const dot = document.getElementById('connDot'), lbl = document.getElementById('connLabel');
+  dot.className = 'dot' + (state==='live' ? ' live' : state==='down' ? ' down' : '');
+  lbl.textContent = state==='live' ? 'Live' : state==='down' ? 'Reconnecting…' : 'Connecting…';
+}
+
+function handleMessage(data){
+  if(data.msg_type === 'candles' && data.req_id && reqIdToTF[data.req_id]){
+    const tf = reqIdToTF[data.req_id];
+    candles[tf] = data.candles.map(c => ({epoch:c.epoch, open:+c.open, high:+c.high, low:+c.low, close:+c.close}));
+    recompute();
+  }
+  if(data.msg_type === 'ohlc' && data.ohlc){
+    const gran = +data.ohlc.granularity;
+    const g = GRANULARITIES.find(x => x.seconds === gran);
+    if(!g) return;
+    const tf = g.key;
+    const arr = candles[tf];
+    if(!arr) return;
+    const openEpoch = +data.ohlc.open_time;
+    const c = {epoch:openEpoch, open:+data.ohlc.open, high:+data.ohlc.high, low:+data.ohlc.low, close:+data.ohlc.close};
+    if(arr.length && arr[arr.length-1].epoch === openEpoch){
+      arr[arr.length-1] = c;
+    } else {
+      arr.push(c);
+      if(arr.length > 250) arr.shift();
+    }
+    recompute();
+  }
+  if(data.msg_type === 'tick' && data.tick){
+    const price = +data.tick.quote;
+    const delta = lastPrice === null ? 0 : (price - lastPrice);
+    lastPrice = price;
+    zeroDeltaArmed = (delta === 0);
+    document.getElementById('lastPrice').textContent = price.toFixed(4);
+    document.getElementById('tickDelta').textContent = (delta>0?'+':'') + delta.toFixed(4);
+    const flag = document.getElementById('zeroFlag');
+    flag.textContent = 'ARMED: ' + (zeroDeltaArmed ? 'YES' : 'NO');
+    flag.className = 'flag ' + (zeroDeltaArmed ? 'on' : 'off');
+    recompute();
+  }
+}
+
+function ema(values, period){
   const k = 2/(period+1);
-  let ema = data.slice(0,period).reduce((a,b)=>a+b,0)/period;
-  for(let i=period;i<data.length;i++) ema = data[i]*k + ema*(1-k);
-  return ema;
-}
-function calculateATR(data, period){
-  let ranges=[];
-  for(let i=1;i<data.length;i++) ranges.push(Math.abs(data[i]-data[i-1]));
-  const recent = ranges.slice(-period);
-  return recent.reduce((a,b)=>a+b,0)/period;
+  let emaVal = values[0];
+  const out = [emaVal];
+  for(let i=1;i<values.length;i++){ emaVal = values[i]*k + emaVal*(1-k); out.push(emaVal); }
+  return out;
 }
 
-function determineSignal(emaFast, emaSlow, price, atr){
-  const emaDiff = emaFast - emaSlow;
-  const priceDiff = price - emaFast;
-  if(emaDiff > 0 && priceDiff > atr * 0.5){
-    return { direction:'BUY', bias:'Strong Bullish Momentum' };
-  }else if(emaDiff < 0 && priceDiff < -atr * 0.5){
-    return { direction:'SELL', bias:'Strong Bearish Momentum' };
-  }else{
-    return { direction:'NEUTRAL', bias:'Consolidating' };
+function cci(arr, period){
+  if(arr.length < period) return null;
+  const slice = arr.slice(-period);
+  const tp = slice.map(c => (c.high+c.low+c.close)/3);
+  const sma = tp.reduce((a,b)=>a+b,0)/period;
+  const meanDev = tp.reduce((a,b)=>a+Math.abs(b-sma),0)/period;
+  if(meanDev === 0) return 0;
+  const lastTP = tp[tp.length-1];
+  return (lastTP - sma) / (0.015 * meanDev);
+}
+
+function atr(arr, period){
+  if(arr.length < period+1) return null;
+  const slice = arr.slice(-(period+1));
+  let trs = [];
+  for(let i=1;i<slice.length;i++){
+    const c = slice[i], p = slice[i-1];
+    trs.push(Math.max(c.high-c.low, Math.abs(c.high-p.close), Math.abs(c.low-p.close)));
+  }
+  return trs.reduce((a,b)=>a+b,0)/trs.length;
+}
+
+function scoreTF(tf){
+  const arr = candles[tf];
+  if(!arr || arr.length < Math.max(CCI_PERIOD, EMA_PERIOD)+1) return {score:null, cciVal:null, trend:null, zone:null};
+  const cciVal = cci(arr, CCI_PERIOD);
+  const closes = arr.map(c=>c.close);
+  const emaArr = ema(closes, EMA_PERIOD);
+  const lastClose = closes[closes.length-1];
+  const lastEma = emaArr[emaArr.length-1];
+  let score = 0, zone = 'neutral', trend = 'flat';
+  if(cciVal <= CCI_OS){ score += 1; zone = 'buy-zone'; }
+  else if(cciVal >= CCI_OB){ score -= 1; zone = 'sell-zone'; }
+  if(lastClose > lastEma){ score += 1; trend = 'up'; }
+  else if(lastClose < lastEma){ score -= 1; trend = 'down'; }
+  return {score, cciVal, trend, zone};
+}
+
+function recompute(){
+  let bestTF = null, bestScore = 0, bestAbs = 0;
+  const rows = [];
+  GRANULARITIES.forEach(g => {
+    const r = scoreTF(g.key);
+    rows.push({tf:g.label, ...r});
+    if(r.score !== null && Math.abs(r.score) > bestAbs){
+      bestAbs = Math.abs(r.score); bestScore = r.score; bestTF = g.key;
+    }
+  });
+  renderTable(rows, bestTF);
+
+  if(bestTF === null){ return; }
+  const atrVal = atr(candles[bestTF], ATR_PERIOD);
+  document.getElementById('atrVal').textContent = atrVal ? atrVal.toFixed(4) : '—';
+
+  if(Math.abs(bestScore) === 2 && zeroDeltaArmed && lastPrice !== null){
+    const dir = bestScore > 0 ? 'BUY' : 'SELL';
+    const now = Date.now();
+    const cooledDown = (now - lastFireTime) > FIRE_COOLDOWN_MS;
+    if(dir !== lastFireDir || cooledDown){
+      fireSignal(dir, bestTF, lastPrice, atrVal);
+      lastFireTime = now; lastFireDir = dir;
+    }
+    setHero(dir, lastPrice, atrVal, bestTF);
+  } else {
+    setHero('watch', null, null, bestTF, bestScore);
   }
 }
 
-function connectWS(symbol){
-  const ws = new WebSocket(wss://ws.derivws.com/websockets/v3?app_id=${CONFIG.APP_ID});
-
-  ws.onopen = ()=>{
-    ws.send(JSON.stringify({ ticks_history: symbol, count: 200, end: 'latest', style: 'ticks' }));
-    ws.send(JSON.stringify({ ticks: symbol, subscribe: 1 }));
-    clearInterval(pingIntervals.get(symbol));
-    pingIntervals.set(symbol, setInterval(()=>ws.send(JSON.stringify({ping:1})),15000));
-    resetWatchDog(symbol);
-  };
-
-  ws.onmessage = e=>{
-    const data = JSON.parse(e.data);
-    if(data.msg_type==='history'){
-      priceHistory[symbol]=data.history.prices.map(p=>Number(p));
-      processTick(symbol, data.history.prices[data.history.prices.length-1]);
-    }
-    if(data.msg_type==='tick'){
-      processTick(symbol, Number(data.tick.quote));
-    }
-  };
-
-  ws.onclose = ()=>{ addClass('live-dot', 'offline'); scheduleReconnect(symbol); };
-  ws.onerror = ()=> ws.close();
-  sockets.set(symbol, ws);
+function renderTable(rows, bestTF){
+  const tbody = document.getElementById('tfTableBody');
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    const scoreClass = r.score > 0 ? 'score-pos' : r.score < 0 ? 'score-neg' : 'score-zero';
+    tr.innerHTML = `
+      <td class="${r.tf===GRANULARITIES.find(g=>g.key===bestTF)?.label ? 'tf-best' : ''}">${r.tf}</td>
+      <td>${r.cciVal===null||r.cciVal===undefined ? '—' : r.cciVal.toFixed(1)}</td>
+      <td>${r.trend ?? '—'}</td>
+      <td>${r.zone ?? '—'}</td>
+      <td class="${scoreClass}">${r.score===null||r.score===undefined ? '—' : (r.score>0?'+':'')+r.score}</td>
+    `;
+    tbody.appendChild(tr);
+  });
 }
 
-function scheduleReconnect(symbol){
-  clearTimeout(watchDog[symbol]);
-  watchDog[symbol]=setTimeout(()=>connectWS(symbol), 2000);
-}
-function resetWatchDog(symbol){
-  clearTimeout(watchDog[symbol]);
-  watchDog[symbol]=setTimeout(()=>connectWS(symbol), 2000);
-}
+function setHero(state, entry, atrVal, tf, score){
+  const hero = document.getElementById('heroPanel');
+  const signalEl = document.getElementById('heroSignal');
+  const subEl = document.getElementById('heroSub');
+  hero.className = 'hero' + (state==='BUY' ? ' buy' : state==='SELL' ? ' sell' : '');
+  const tfLabel = tf ? GRANULARITIES.find(g=>g.key===tf)?.label : '—';
+  document.getElementById('lvlTF').textContent = tfLabel || '—';
 
-function processTick(symbol, price){
-  const hist = priceHistory[symbol]||[];
-  hist.push(price);
-  if(hist.length>200) hist.shift();
-  priceHistory[symbol]=hist;
-
-  const prices = hist.slice();
-  const emaFast = calculateEMA(prices, CONFIG.EMA_FAST);
-  const emaSlow = calculateEMA(prices, CONFIG.EMA_SLOW);
-  const atr = calculateATR(prices, CONFIG.ATR_PERIOD);
-
-  setElement('price-val', price.toFixed(4));
-  setElement(ema-fast-${symbol}, emaFast.toFixed(4));
-  setElement(ema-slow-${symbol}, emaSlow.toFixed(4));
-  setElement(atr-${symbol}, atr.toFixed(4));
-
-  const signal = determineSignal(emaFast, emaSlow, price, atr);
-  const signalDir   = document.getElementById('signal-dir');
-  const signalDesc  = document.getElementById('signal-desc');
-  const signalPanel = document.getElementById('signal-panel');
-
-  removeClass(signalPanel, 'BUY');
-  removeClass(signalPanel, 'SELL');
-  removeClass(signalPanel, 'NEUTRAL');
-
-  switch(signal.direction){
-    case 'BUY':   addClass(signalPanel, 'BUY');   break;
-    case 'SELL':  addClass(signalPanel, 'SELL');  break;
-    default:      addClass(signalPanel, 'NEUTRAL');break;
+  if(state === 'BUY' || state === 'SELL'){
+    signalEl.textContent = state;
+    subEl.textContent = `Full confluence + zero-delta tick on ${tfLabel}. Fired ${new Date().toLocaleTimeString()}.`;
+    const tp = state==='BUY' ? entry + atrVal*ATR_TP_MULT : entry - atrVal*ATR_TP_MULT;
+    const sl = state==='BUY' ? entry - atrVal*ATR_SL_MULT : entry + atrVal*ATR_SL_MULT;
+    document.getElementById('lvlEntry').textContent = entry.toFixed(4);
+    document.getElementById('lvlTP').textContent = tp.toFixed(4);
+    document.getElementById('lvlSL').textContent = sl.toFixed(4);
+  } else if(state === 'watch'){
+    signalEl.textContent = 'WATCHING';
+    subEl.textContent = `Best confluence so far: ${tfLabel || '—'} (score ${score||0}). Needs full agreement + a zero-delta tick.`;
+    document.getElementById('lvlEntry').textContent = '—';
+    document.getElementById('lvlTP').textContent = '—';
+    document.getElementById('lvlSL').textContent = '—';
+  } else {
+    signalEl.textContent = 'STANDING BY';
+    subEl.textContent = 'Waiting for a zero-delta tick and full multi-timeframe confluence…';
+    document.getElementById('lvlEntry').textContent = '—';
+    document.getElementById('lvlTP').textContent = '—';
+    document.getElementById('lvlSL').textContent = '—';
   }
-  signalDir.textContent = signal.direction==='BUY' ? 'STRONG BUY' :
-                          signal.direction==='SELL' ? 'STRONG SELL' : 'NEUTRAL';
-  signalDesc.textContent = signal.bias;
-
-  const tpPrice = price + (atr * CONFIG.TP_MULT);
-  const slPrice = price - (atr * CONFIG.SL_MULT);
-  updateLevel(entry-${symbol}, price.toFixed(4));
-  updateLevel(tp-${symbol}, tpPrice.toFixed(4));
-  updateLevel(sl-${symbol}, slPrice.toFixed(4));
 }
 
-// Initialize connections
-CONFIG.SYMBOLS.forEach(symbol => {
-  connectWS(symbol);
-  document.querySelectorAll(#${symbol} .level-val).forEach(el => el.id = el.id || ${el.parentElement.id}-${el.textContent});
+function fireSignal(dir, tf, entry, atrVal){
+  const tp = dir==='BUY' ? entry + atrVal*ATR_TP_MULT : entry - atrVal*ATR_TP_MULT;
+  const sl = dir==='BUY' ? entry - atrVal*ATR_SL_MULT : entry + atrVal*ATR_SL_MULT;
+  const log = document.getElementById('signalLog');
+  if(log.querySelector('.log-empty')) log.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'log-row';
+  const tfLabel = GRANULARITIES.find(g=>g.key===tf)?.label;
+  row.innerHTML = `
+    <span>${new Date().toLocaleTimeString()}</span>
+    <span class="${dir==='BUY'?'dir-buy':'dir-sell'}">${dir}</span>
+    <span>${tfLabel} · entry ${entry.toFixed(4)}</span>
+    <span class="val tp" style="font-size:12px;">TP ${tp.toFixed(4)}</span>
+    <span class="val sl" style="font-size:12px;">SL ${sl.toFixed(4)}</span>
+  `;
+  log.prepend(row);
+}
+
+document.getElementById('symbolSelect').addEventListener('change', (e) => {
+  currentSymbol = e.target.value;
+  if(ws) ws.close();
+  connect();
 });
+
+connect();
 </script>
 </body>
 </html>
-
